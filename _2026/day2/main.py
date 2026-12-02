@@ -1,4 +1,7 @@
 import sys
+from dataclasses import dataclass
+from itertools import pairwise, starmap
+from functools import reduce
 from pathlib import Path
 
 file_dir = Path(__file__).resolve().parent
@@ -24,22 +27,25 @@ def colour_val(colour: str) -> int:
             raise ValueError("Not roygbv")
 
 
+@dataclass
+class Dist:
+    loops: int = 0
+    idx: int = 0
+
+
 def calc_travel_dist(colours: str) -> int:
-    loops = 0
-    idx = 0
-    next_idx = sys.maxsize
+    def next(start: Dist, edge: tuple[str, str]) -> Dist:
+        v1, v2 = map(colour_val, edge)
+        d = (v2 - v1 - 1) % 6 + 1
+        total_idx = start.idx + d
+        return Dist(start.loops + total_idx // 6, total_idx % 6)
 
-    for colour in colours:
-        next_idx = colour_val(colour) % 6
-        if next_idx <= idx:
-            loops += 1
-        idx = next_idx
-
-    return loops * 6 + idx
+    dist = reduce(next, pairwise(colours), Dist())
+    return dist.loops * 6 + dist.idx
 
 
-p1 = calc_travel_dist(data)
+p1 = calc_travel_dist("r" + data)
 print(p1)
 
-p2 = calc_travel_dist(sorted(list(data), key=colour_val, reverse=True))
+p2 = calc_travel_dist(sorted(list("r" + data), key=colour_val, reverse=True))
 print(p2)
