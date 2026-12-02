@@ -4,7 +4,7 @@ from collections import Counter
 
 current_dir = Path(__file__).resolve().parent
 with open(current_dir / "input.txt") as f:
-    data = map(int, f.read().splitlines())
+    data = map(int, f.readlines())
 
 c = Counter(data)
 
