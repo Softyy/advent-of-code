@@ -1,6 +1,5 @@
-import sys
 from dataclasses import dataclass
-from itertools import pairwise, starmap
+from itertools import pairwise
 from functools import reduce
 from pathlib import Path
 
@@ -44,6 +43,7 @@ def calc_travel_dist(colours: str) -> int:
     return dist.loops * 6 + dist.idx
 
 
+# We start on "r"
 p1 = calc_travel_dist("r" + data)
 print(p1)
 
