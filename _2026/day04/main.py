@@ -2,41 +2,41 @@ from itertools import product
 from pathlib import Path
 
 file_dir = Path(__file__).resolve().parent
-with open(file_dir / "example.txt") as f:
+with open(file_dir / "input.txt") as f:
     data = f.read().splitlines()
 
 _BLANK = "?"
 
 
-def valid_match(barcode: str, new_barcode: str) -> bool:
-    return all(a == _BLANK or a == b for (a, b) in zip(barcode, new_barcode))
-
-
-def find_instruction(barcode: str) -> str:
+def find_instruction_size_fast(barcode: str) -> str:
     chars = set(barcode)
     chars.discard(_BLANK)
 
     if not chars:
-        # can be any char
-        return "*"
+        return 1
 
-    def possible_instructions(repeat: int):
-        return (_ for _ in product(chars, repeat=repeat) if len(set(_)) == len(chars))
+    def chunk_it(barcode: str, size: int):
+        remainder = len(barcode) % size
+        padded_barcode = barcode + "?" * (size - remainder)
+        return (padded_barcode[n : n + size] for n in range(0, len(barcode), size))
 
-    for repeat in range(len(chars), len(barcode) + 1):
-        for i in possible_instructions(repeat):
-            instruction = "".join(i)
+    def match(entry):
+        char_set = set(entry)
+        char_set.discard(_BLANK)
+        return len(char_set) <= 1
 
-            filled = (instruction * ((len(barcode) // len(i)) + 1))[: len(barcode)]
+    for size in range(len(chars), len(barcode) + 1):
+        chunks = list(chunk_it(barcode, size))
+        transpose = [_ for _ in zip(*chunks)]
 
-            if valid_match(barcode, filled):
-                return instruction
+        if all(match(entry) for entry in transpose):
+            return size
 
     raise Exception("Something went wrong")
 
 
-p1 = sum(len(find_instruction(barcode)) for barcode in data)
+p1 = sum(find_instruction_size_fast(barcode) for barcode in data)
 print(p1)
 
-p2 = len(find_instruction("".join(data)))
-print(p1)
+p2 = find_instruction_size_fast("".join(data))
+print(p2)
