@@ -1,10 +1,12 @@
 from enum import Enum
+import enum
 from functools import reduce
 from itertools import product
 from pathlib import Path
 import re
 
 from dataclasses import dataclass
+from typing import override
 
 class OpType(Enum):
     APPEND = r"\[(\d+)\]"
@@ -20,13 +22,18 @@ class Op:
     type : OpType
     v1: int | None = None
     v2:int | None= None
+
+    @override
+    def __hash__(self) -> int:
+       return hash(f"{self.type.name}{self.v1}{self.v2}")
     
+
 
 file_dir = Path(__file__).resolve().parent
 with open(file_dir / "input.txt") as f:
     data = f.read().strip().split(" ")
 
-ops :list[Op]= []
+ops:list[Op]= []
 
 for op_str in data:
     for op_type in OpType:
@@ -56,18 +63,28 @@ def process(op: Op, val: int) -> int:
             assert op.v1 is not None
             if not val:
                 return op.v1
-            return int(str(val) + str(op.v1))
+
+            new_val = (str(val) + str(op.v1))
+            return val if len(new_val) > 4 else int(new_val)
         case OpType.MULT:
             assert op.v1 is not None
+            if op.v1 * val > 9999:
+                return val
             return op.v1 * val
         case OpType.DIV:
             assert op.v1 is not None
             return val // op.v1
         case OpType.REPLACE:
             assert op.v1 is not None and op.v2 is not None  
-            return int(str(val).replace(str(op.v1),str(op.v2)))
+            new_val = str(val).replace(str(op.v1),str(op.v2))
+            if len(new_val) > 4:
+                return val
+            return int(new_val)
         case OpType.OCT:
-            return int(f"{val:o}")
+            new_val = f"{val:o}"
+            if len(new_val) > 4:
+                return val
+            return int(new_val)
         case OpType.BKSP:
             new_val = str(val)[:-1]
             if not new_val:
@@ -76,10 +93,33 @@ def process(op: Op, val: int) -> int:
             
 nums:set[int] = set()
 
+
 for repeat in range(1,4):
     for combo in product(ops,repeat = repeat):
         num = reduce(lambda acc,op : process(op,acc), combo,0)
         nums.add(num)
 
 print(sum(nums))
+
+
+# start at zero, 
+NUM_OF_OPS = len(ops)
+nodes:dict[int,dict[Op,int]] = {0:{}}
+
+while True:
+    try:
+        node, info = next((_,data) for _,data in nodes.items() if len(data)<NUM_OF_OPS) 
+    except StopIteration:
+        break
+
+    missing_ops = [op for op in ops if op not in info.keys()]
+
+    for op in missing_ops:
+        next_node = process(op,node)
+        nodes[node].update({op:next_node})
+        if not next_node in nodes:
+            nodes[next_node] ={}
+
+print(sum(nodes.keys()))
+
 
