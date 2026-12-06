@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import assert_never
 
 file_dir = Path(__file__).resolve().parent
 with open(file_dir / "input.txt") as f:
@@ -26,7 +27,7 @@ def find_instruction_size_fast(barcode: str) -> int:
         if all(map(is_one_char_or_blank, transpose)):
             return size
 
-    raise Exception("Something went wrong")
+    assert_never(barcode)
 
 
 p1 = sum(find_instruction_size_fast(barcode) for barcode in data)
